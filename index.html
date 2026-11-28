@@ -305,9 +305,10 @@ window.phon = c => speak(PH[c]||c, .95);
 // 고른 목소리 폴더 → 없으면 여자 목소리(voice) → 그래도 없으면 폰 기본 음성(TTS)
 const VOICE_HOST = 'https://engkor.duckdns.org/';
 const VOICES = [
-  { id: 'f',   dir: 'voice',   icon: '👩', name: '여자 목소리', desc: '또렷하고 친절한 선생님 목소리' },
-  { id: 'm',   dir: 'voice_m', icon: '👨', name: '남자 목소리', desc: '차분한 남자 선생님 (일부 단어는 여자 목소리)' },
-  { id: 'g',   dir: 'voice_g', icon: '🎙️', name: '구글 목소리', desc: '구글 AI 원어민 목소리' },
+  { id: 'f',   dir: 'voice',   icon: '👩', name: 'Maya 목소리', desc: '여자 · 또렷하고 친절한 선생님' },
+  { id: 'm',   dir: 'voice_m', icon: '👨', name: 'Julian 목소리', desc: '남자 · 차분한 선생님 (일부 단어는 Maya)' },
+  { id: 'gf',  dir: 'voice_gf', icon: '👩‍🏫', name: 'Kore 목소리', desc: '여자 · 구글 AI 원어민' },
+  { id: 'g',   dir: 'voice_g', icon: '👨‍🏫', name: 'Charon 목소리', desc: '남자 · 구글 AI 원어민' },
   { id: 'tts', dir: '',        icon: '📱', name: '폰 기본 목소리', desc: '휴대폰에 들어 있는 음성 (인터넷 없이도 가능)' }
 ];
 let voicePick = (() => { try { return localStorage.getItem('voicePick') || 'f'; } catch(e) { return 'f'; } })();
