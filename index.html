@@ -47,9 +47,23 @@
 </header>
 
 <!-- 상단 메뉴 -->
-<div class="w-full max-w-lg grid grid-cols-2 gap-2">
-  <button id="btnDict" class="py-2.5 rounded-2xl bg-indigo-500 border-b-4 border-indigo-700 text-white text-sm font-black bounce shadow">📖 영한사전</button>
-  <button id="btnQuiz" class="py-2.5 rounded-2xl bg-rose-500 border-b-4 border-rose-700 text-white text-sm font-black bounce shadow">📝 시험치기</button>
+<div class="w-full max-w-lg grid grid-cols-3 gap-2">
+  <button id="btnDict" class="py-2.5 rounded-2xl bg-indigo-500 border-b-4 border-indigo-700 text-white text-sm font-black bounce shadow whitespace-nowrap">📖 영한사전</button>
+  <button id="btnQuiz" class="py-2.5 rounded-2xl bg-rose-500 border-b-4 border-rose-700 text-white text-sm font-black bounce shadow whitespace-nowrap">📝 시험치기</button>
+  <button id="btnVoice" class="py-2.5 rounded-2xl bg-emerald-500 border-b-4 border-emerald-700 text-white text-sm font-black bounce shadow whitespace-nowrap">🔊 목소리</button>
+</div>
+
+<!-- 목소리 선택 창 -->
+<div id="voiceModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+  <div class="w-full max-w-sm bg-white rounded-3xl shadow-2xl p-5 border-4 border-emerald-100">
+    <div class="flex items-center justify-between mb-1">
+      <h2 class="text-lg font-black text-emerald-600">🔊 목소리 선택</h2>
+      <button id="voiceClose" class="w-9 h-9 rounded-xl bg-slate-100 text-slate-500 font-black bounce">✕</button>
+    </div>
+    <p class="text-[11px] font-bold text-slate-400 mb-3">▶ 를 눌러 미리 들어 보고 골라 주세요</p>
+    <div id="voiceList" class="flex flex-col gap-2"></div>
+    <button id="voiceOk" class="mt-4 w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 text-white font-black bounce shadow">확인</button>
+  </div>
 </div>
 
 <!-- 로그인 창 -->
@@ -280,7 +294,72 @@ function speak(text, rate=0.85){
 }
 const PH = {a:'ah',b:'buh',c:'kuh',d:'duh',e:'eh',f:'fff',g:'guh',h:'huh',i:'ih',j:'juh',k:'kuh',l:'lll',m:'mmm',n:'nnn',o:'aw',p:'puh',q:'kwuh',r:'ruh',s:'sss',t:'tuh',u:'uh',v:'vvv',w:'wuh',x:'ks',y:'yuh',z:'zzz'};
 window.phon = c => speak(PH[c]||c, .95);
-window.say = w => speak(w);
+// ---------- 단어 목소리(mp3) ----------
+// 고른 목소리 폴더 → 없으면 여자 목소리(voice) → 그래도 없으면 폰 기본 음성(TTS)
+const VOICE_HOST = 'https://engkor.duckdns.org/';
+const VOICES = [
+  { id: 'f',   dir: 'voice',   icon: '👩', name: '여자 목소리', desc: '또렷하고 친절한 선생님 목소리' },
+  { id: 'm',   dir: 'voice_m', icon: '👨', name: '남자 목소리', desc: '차분한 남자 선생님 (일부 단어는 여자 목소리)' },
+  { id: 'g',   dir: 'voice_g', icon: '🎙️', name: '구글 목소리', desc: '구글 AI 원어민 목소리' },
+  { id: 'tts', dir: '',        icon: '📱', name: '폰 기본 목소리', desc: '휴대폰에 들어 있는 음성 (인터넷 없이도 가능)' }
+];
+let voicePick = (() => { try { return localStorage.getItem('voicePick') || 'f'; } catch(e) { return 'f'; } })();
+if (!VOICES.some(v => v.id === voicePick)) voicePick = 'f';
+const voiceMiss = {};
+let voiceAudio = null;
+const voiceKey = w => String(w).toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');
+function playVoice(w, pick) {
+  const k = voiceKey(w);
+  const v = VOICES.find(x => x.id === pick) || VOICES[0];
+  const dirs = v.dir ? [v.dir] : [];
+  if (v.dir && v.dir !== 'voice') dirs.push('voice');
+  const chain = dirs.filter(d => !(voiceMiss[d] && voiceMiss[d].has(k)));
+  if (SS && (SS.speaking || SS.pending)) SS.cancel();
+  if (voiceAudio) { voiceAudio.pause(); voiceAudio.onerror = null; }
+  const next = (i) => {
+    if (!k || i >= chain.length) return speak(w);
+    const d = chain[i];
+    const a = new Audio(VOICE_HOST + d + '/' + k + '.mp3');
+    voiceAudio = a;
+    let done = false;
+    const fail = () => { if (done) return; done = true; (voiceMiss[d] = voiceMiss[d] || new Set()).add(k); if (voiceAudio === a) next(i + 1); };
+    a.onerror = fail;
+    try {
+      const p = a.play();
+      if (p && p.catch) p.catch(e => { if (e && e.name === 'NotAllowedError') { done = true; speak(w); } else fail(); });
+    } catch(e) { fail(); }
+  };
+  next(0);
+}
+window.say = w => playVoice(w, voicePick);
+
+function voiceRender() {
+  voiceList.innerHTML = VOICES.map(v => `
+    <div data-v="${v.id}" class="voice-opt flex items-center gap-3 p-3 rounded-2xl border-2 cursor-pointer ${v.id === voicePick ? 'border-emerald-400 bg-emerald-50' : 'border-slate-100 bg-white'}">
+      <span class="text-2xl">${v.icon}</span>
+      <div class="flex-1 min-w-0">
+        <div class="font-black text-sm text-slate-700">${v.name} ${v.id === voicePick ? '<span class="text-emerald-500">✔</span>' : ''}</div>
+        <div class="text-[11px] font-bold text-slate-400 truncate">${v.desc}</div>
+      </div>
+      <button data-play="${v.id}" class="w-10 h-10 rounded-xl bg-sky-100 text-sky-600 font-black bounce shrink-0">▶</button>
+    </div>`).join('');
+}
+function voiceOpen() { voiceRender(); voiceModal.classList.remove('hidden'); }
+function voiceCloseFn() { voiceModal.classList.add('hidden'); }
+btnVoice.onclick = voiceOpen;
+voiceClose.onclick = voiceCloseFn;
+voiceOk.onclick = () => { voiceCloseFn(); const v = VOICES.find(x => x.id === voicePick); toast(`${v.icon} ${v.name}로 읽어요`); };
+voiceModal.onclick = e => { if (e.target === voiceModal) voiceCloseFn(); };
+voiceList.onclick = e => {
+  const pb = e.target.closest('[data-play]');
+  if (pb) { e.stopPropagation(); playVoice('apple', pb.dataset.play); return; }
+  const opt = e.target.closest('[data-v]');
+  if (!opt) return;
+  voicePick = opt.dataset.v;
+  try { localStorage.setItem('voicePick', voicePick); } catch(e) {}
+  voiceRender();
+  playVoice('apple', voicePick);
+};
 
 // ---------- 외움 ----------
 window.toggleMemo = (w, el) => {
