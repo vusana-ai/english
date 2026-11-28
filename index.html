@@ -172,7 +172,7 @@
   <!-- 범위 고르기 -->
   <section id="qSetup" class="w-full max-w-lg flex flex-col gap-3 mb-6">
     <div class="bg-white rounded-[2rem] shadow-lg p-4 border-2 border-rose-100 flex flex-col gap-3">
-      <div class="text-xs font-black text-slate-500">① 어디까지 볼까요?</div>
+      <div class="text-xs font-black text-slate-500">① 어디까지 볼까요? <span class="text-[10px] text-slate-400">(두 단계를 차례로 누르면 구간 선택)</span></div>
       <div id="qStages" class="grid grid-cols-6 gap-1.5"></div>
       <div id="qLevels" class="flex flex-wrap gap-1.5"></div>
       <div class="text-xs font-black text-slate-500 mt-1">② 몇 월 단어?</div>
@@ -592,7 +592,7 @@ const qKey = () => 'quiz_' + (auth ? auth.nick.toLowerCase() : '');
 const qLogKey = () => 'qlogs_' + (auth ? auth.nick.toLowerCase() : '');
 let qres = auth ? store.get(qKey(), {}) : {};            // 단어 → [맞은 수, 틀린 수, 마지막에 맞았나(1/0)]
 function qReload(){ qres = auth ? store.get(qKey(), {}) : {}; }
-const qs = { st:0, lv:0, m:1 };              // st -1 = 전체 단계, lv -1 = 전체 학년, m 0 = 1년 전체
+const qs = { st:0, st2:0, lv:0, lv2:-1, m:1 };              // st -1 = 전체 단계, lv -1 = 전체 학년, m 0 = 1년 전체
 let QZ = null;
 const shuffle = a => { for (let i=a.length-1;i>0;i--){ const j=Math.random()*(i+1)|0; [a[i],a[j]]=[a[j],a[i]]; } return a; };
 const letters = w => w.replace(/[^a-z]/gi,'').toLowerCase();
@@ -609,12 +609,15 @@ function loadStages(list){
     document.head.appendChild(sc);
   })));
 }
-const qStageList = () => qs.st<0 ? STAGES.map((_,i)=>i) : [qs.st];
+const qRange = () => { if (qs.st<0) return null; const b = (qs.st2==null||qs.st2<0) ? qs.st : qs.st2; return [Math.min(qs.st,b), Math.max(qs.st,b)]; };
+const qIsRange = () => { const r = qRange(); return !!r && r[0] !== r[1]; };
+const qStageList = () => { if (qs.st<0) return STAGES.map((_,i)=>i); const [a,b] = qRange(); const o=[]; for (let i=a;i<=b;i++) o.push(i); return o; };
 function qPool(){
   const out = [];
   qStageList().forEach(si => {
     const S = STAGES[si], p = (window.WORDS||{})[S.id]; if (!p) return;
-    const lvs = (qs.st<0 || qs.lv<0) ? S.levels.map((_,i)=>i) : [qs.lv];
+    let lvs = (qs.st<0 || qs.lv<0 || qIsRange()) ? S.levels.map((_,i)=>i) : [qs.lv];
+    if (qIsRange() && si === qRange()[1] && qs.lv2 >= 0) lvs = lvs.filter(l => l <= qs.lv2);   // 끝 단계는 고른 학년까지
     const a = qs.m>0 ? dayIndex(qs.m,1) : 0, b = qs.m>0 ? a + MD[qs.m-1] : 365;
     lvs.forEach(l => { for (let d=a; d<b; d++) for (let k=0; k<S.perDay; k++) { const w = p[(l*365+d)*S.perDay+k]; if (w) out.push({ w, si, l, d }); } });
   });
@@ -622,18 +625,32 @@ function qPool(){
 }
 const isWrong = it => { const r = qres[it.w[0].toLowerCase()]; return r && r[2]===0; };
 function qTitle(){
-  const S = qs.st<0 ? null : STAGES[qs.st];
-  return (S ? S.name + ' ' + (qs.lv<0 ? '전체' : S.levels[qs.lv]) : '전체 단계') + ' · ' + (qs.m>0 ? qs.m+'월' : '1년');
+  const m = ' · ' + (qs.m>0 ? qs.m+'월' : '1년');
+  if (qs.st<0) return '전체 단계' + m;
+  if (qIsRange()) { const [a,b] = qRange(); return STAGES[a].name + '~' + STAGES[b].name + (qs.lv2>=0 ? ' ' + STAGES[b].levels[qs.lv2] : '') + m; }
+  const S = STAGES[qs.st];
+  return S.name + ' ' + (qs.lv<0 ? '전체' : S.levels[qs.lv]) + m;
 }
 function qChip(on, txt, fn, col){
   return `<button onclick="${fn}" class="px-2 py-2 rounded-2xl text-xs font-black bounce leading-tight ${on ? col+' text-white shadow' : 'bg-white text-slate-500 border border-slate-200'}">${txt}</button>`;
 }
-window.qSet = (k, v) => { qs[k] = v; if (k==='st') qs.lv = v<0 ? -1 : 0; qRenderSetup(); };
+window.qSet = (k, v) => {
+  if (k === 'st') {
+    if (v < 0) { qs.st = -1; qs.st2 = -1; qs.lv = -1; }
+    else if (qs.st >= 0 && !qIsRange() && v !== qs.st) { qs.st2 = v; qs.lv = -1; qs.lv2 = -1; }   // 두 번째로 누르면 구간
+    else { qs.st = v; qs.st2 = v; qs.lv = 0; }                                       // 처음 누르거나 구간 상태에서 다시 누르면 하나만
+  } else qs[k] = v;
+  qRenderSetup();
+};
 function qTime(at){ if(!at) return ''; const d = new Date(/[TZ]/.test(at) ? at : at.replace(' ','T')+'Z'); return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
 function qRenderSetup(){
   qStages.innerHTML = qChip(qs.st<0, '🌈<br>전체', "qSet('st',-1)", 'bg-purple-500') +
-    STAGES.map((S,i) => qChip(qs.st===i, S.emoji+'<br>'+S.name, `qSet('st',${i})`, S.color)).join('');
+    STAGES.map((S,i) => { const r = qRange(); const on = !!r && i>=r[0] && i<=r[1];
+      return qChip(on, S.emoji+'<br>'+S.name, `qSet('st',${i})`, S.color + (qIsRange() && (i===r[0]||i===r[1]) ? ' ring-2 ring-offset-1 ring-slate-700' : '')); }).join('');
   qLevels.innerHTML = qs.st<0 ? '<span class="text-[11px] font-bold text-slate-400">유치원~대학 모든 학년에서 골라요</span>' :
+    qIsRange() ? (() => { const [a,b] = qRange(), B = STAGES[b];
+      return `<div class="w-full text-[11px] font-bold text-slate-500 mb-0.5">📚 ${STAGES[a].name} ~ <b class="text-slate-700">${B.name} ${qs.lv2>=0 ? B.levels[qs.lv2] : '전체'}</b></div>` +
+        qChip(qs.lv2<0, B.name+' 전체', "qSet('lv2',-1)", 'bg-slate-500') + B.levels.map((n,i) => qChip(qs.lv2===i, n, `qSet('lv2',${i})`, B.color)).join(''); })() :
     qChip(qs.lv<0, '전체 학년', "qSet('lv',-1)", 'bg-slate-500') + STAGES[qs.st].levels.map((n,i) => qChip(qs.lv===i, n, `qSet('lv',${i})`, STAGES[qs.st].color)).join('');
   qMonthAll.innerHTML = qChip(qs.m===0, '📅 1년 전체', "qSet('m',0)", 'bg-indigo-500').replace('px-2 py-2','w-full px-2 py-2');
   qMonths.innerHTML = MD.map((_,i) => qChip(qs.m===i+1, (i+1)+'월', `qSet('m',${i+1})`, 'bg-rose-400')).join('');
@@ -656,7 +673,7 @@ function qRenderSetup(){
     : '<div class="text-[11px] font-bold text-slate-400">아직 기록이 없어요</div>';
 }
 function qPanel(name){ ['qSetup','qPlay','qEnd'].forEach(id => document.getElementById(id).classList.toggle('hidden', id!==name)); quiz.scrollTop = 0; }
-function qOpen(){ qs.st = st; qs.lv = lv; qs.m = mon; QZ = null; quiz.classList.remove('hidden'); document.body.style.overflow='hidden'; qPanel('qSetup'); qRenderSetup(); if (auth) qPull(); }
+function qOpen(){ qs.st = st; qs.st2 = st; qs.lv = lv; qs.m = mon; QZ = null; quiz.classList.remove('hidden'); document.body.style.overflow='hidden'; qPanel('qSetup'); qRenderSetup(); if (auth) qPull(); }
 function qCloseAll(){ quiz.classList.add('hidden'); document.body.style.overflow=''; QZ = null; renderAll(); }
 
 function qBegin(list, title){
