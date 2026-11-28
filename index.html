@@ -248,6 +248,7 @@ let memo = loadMemo();
 let st = store.get('stage', 0), lv = store.get('level', 0);
 let mon = now.getMonth()+1, day = now.getDate();
 let showDone = false, reviewShown = 12;
+let monthAll = false;   // 월 버튼을 누르면 그 달 전체 보기
 const loading = {};
 
 function dayIndex(m,d){ let i=0; for(let k=0;k<m-1;k++) i+=MD[k]; return i + Math.min(d,MD[m-1]) - 1; } // 2/29 → 2/28
@@ -410,9 +411,9 @@ function renderMonths(){
   const y = now.getFullYear(), first = new Date(y,mon-1,1).getDay(), dim = new Date(y,mon,0).getDate();
   let h=''; for(let i=0;i<first;i++) h+='<div></div>';
   for(let d=1; d<=dim; d++){
-    const isToday = (mon===now.getMonth()+1 && d===now.getDate()), sel = d===day;
+    const isToday = (mon===now.getMonth()+1 && d===now.getDate()), sel = !monthAll && d===day;
     const ws = wordsOf(dayIndex(mon,d)), allDone = ws.length && ws.every(w=>memo.has(key(w)));
-    h += `<button onclick="setDay(${d})" class="aspect-square rounded-xl text-xs font-black bounce relative ${sel?'bg-amber-400 text-white shadow':allDone?'bg-emerald-50 text-emerald-600 border border-emerald-200':isToday?'bg-amber-50 text-amber-600 border-2 border-amber-300':'bg-slate-50 text-slate-600'}">${d}${isToday?'<span class="absolute -top-1 -right-1 text-[9px]">⭐</span>':''}${allDone?'<span class="absolute bottom-0 right-0.5 text-[8px]">✅</span>':''}</button>`;
+    h += `<button onclick="setDay(${d})" class="aspect-square rounded-xl text-xs font-black bounce relative ${sel?'bg-amber-400 text-white shadow':monthAll?(allDone?'bg-amber-100 text-emerald-600 border-2 border-amber-300':'bg-amber-100 text-amber-700 border-2 border-amber-300'):allDone?'bg-emerald-50 text-emerald-600 border border-emerald-200':isToday?'bg-amber-50 text-amber-600 border-2 border-amber-300':'bg-slate-50 text-slate-600'}">${d}${isToday?'<span class="absolute -top-1 -right-1 text-[9px]">⭐</span>':''}${allDone?'<span class="absolute bottom-0 right-0.5 text-[8px]">✅</span>':''}</button>`;
   }
   dayGrid.innerHTML = h;
 }
@@ -462,6 +463,7 @@ function card(w,i){
   </div>`;
 }
 function renderCards(){
+  if (monthAll) return renderMonthList();
   const s = STAGES[st], ws = wordsOf(dayIndex(mon,day));
   const isToday = (mon===now.getMonth()+1 && day===now.getDate());
   dateLabel.textContent = `${mon}월 ${day}일`;
@@ -479,7 +481,7 @@ function renderCards(){
 }
 function renderReview(){
   const s = STAGES[st], p = pool(); if(!p) return;
-  const idx = dayIndex(mon,day), list = [];
+  const idx = monthAll ? dayIndex(mon,1) : dayIndex(mon,day), list = [];
   for (let i=idx-1; i>=0; i--) { const ws = wordsOf(i); for (const w of ws) if (!memo.has(key(w))) list.push([w,i]); }
   reviewCount.textContent = `${list.length}개`;
   reviewBox.classList.toggle('hidden', !list.length);
@@ -494,13 +496,59 @@ function renderReview(){
     </div>`; }).join('');
   btnMore.classList.toggle('hidden', list.length <= reviewShown);
 }
+
+// ---------- 한 달 전체 보기 ----------
+function renderMonthList(){
+  const s = STAGES[st], a = dayIndex(mon,1), n = MD[mon-1];
+  dateLabel.textContent = `${mon}월 전체`;
+  dayLabel.textContent = `${s.name} ${s.levels[lv]} · ${n*s.perDay}단어 (날짜를 누르면 그날만)`;
+  badge.textContent = '이 달 전체';
+  badge.className = 'text-[11px] font-black text-white px-3 py-1 rounded-full bg-indigo-400 whitespace-nowrap shrink-0';
+  btnShowDone.classList.add('hidden');
+  if (!pool()) { cards.innerHTML = `<div class="text-center py-10 text-sm font-bold text-slate-400">단어를 불러오는 중...</div>`; return; }
+  let total = 0, done = 0, rows = '';
+  for (let i=a; i<a+n; i++) {
+    const d = i-a+1, isToday = (mon===now.getMonth()+1 && d===now.getDate());
+    wordsOf(i).forEach((w,j) => {
+      const k = memo.has(key(w)), W = esc(w[0]); total++; if (k) done++;
+      rows += `<div class="flex items-center gap-2 p-2 rounded-2xl ${isToday?'bg-amber-50 border-2 border-amber-300':k?'bg-emerald-50/60 border border-emerald-100':'bg-slate-50 border border-slate-100'}">
+        <button onclick="setDay(${d})" class="w-8 shrink-0 text-[10px] font-black ${isToday?'text-rose-500':'text-slate-400'} bounce">${j===0?mon+'/'+d:''}</button>
+        <div onclick="setDay(${d})">${picture(w,false)}</div>
+        <div class="flex-1 min-w-0" onclick="setDay(${d})"><div class="eng font-bold text-slate-700 leading-tight">${w[0]}</div><div class="text-[11px] font-bold text-slate-500 truncate">${shortMeaning(w)}</div></div>
+        <button onclick="say('${W}')" class="w-9 h-9 rounded-xl bg-sky-100 text-sky-600 bounce shrink-0">🔊</button>
+        <button onclick="monthMemo('${W}')" class="w-9 h-9 rounded-xl ${k?'bg-emerald-500 text-white':'bg-white border border-slate-200 text-slate-300'} font-black bounce shrink-0">✓</button>
+      </div>`;
+    });
+  }
+  cards.innerHTML = `
+    <div class="flex items-center gap-3 rounded-2xl bg-indigo-50 border border-indigo-100 px-3 py-2">
+      <div class="flex-1"><div class="text-xs font-black text-indigo-600">${mon}월에 외운 단어</div>
+      <div class="h-2.5 bg-white rounded-full overflow-hidden mt-1"><div class="h-full bg-gradient-to-r from-emerald-400 to-teal-500" style="width:${total?done/total*100:0}%"></div></div></div>
+      <div class="text-sm font-black text-emerald-600 whitespace-nowrap">${done} / ${total}</div>
+    </div>
+    <div class="flex flex-col gap-1.5">${rows}</div>
+    <button onclick="monthQuiz()" class="mt-1 py-3 rounded-2xl bg-rose-500 text-white font-black shadow bounce">📝 ${mon}월 단어 시험 (${total}문제)</button>`;
+}
+window.monthMemo = w => {
+  if (!auth) return openLogin('로그인하면 외운 단어를 저장할 수 있어요 😊', true);
+  const k = w.toLowerCase(), on = !memo.has(k);
+  if (on) memo.add(k); else memo.delete(k);
+  store.set(memoKey(), [...memo]); queueSync(k, on); renderAll();
+};
+window.monthQuiz = () => {
+  const a = dayIndex(mon,1), list = [];
+  for (let i=a; i<a+MD[mon-1]; i++) wordsOf(i).forEach(w => list.push({ w, si:st, l:lv, d:i }));
+  if (!list.length) return;
+  quiz.classList.remove('hidden'); document.body.style.overflow='hidden';
+  qBegin(shuffle(list), `${STAGES[st].name} ${STAGES[st].levels[lv]} · ${mon}월`);
+};
 function renderAll(){ renderStages(); renderProgress(); renderMonths(); renderCards(); renderReview(); }
 function go(){ ensureData(renderAll); renderAll(); }
 window.setStage = i => { st=i; lv=0; reviewShown=12; store.set('stage',st); store.set('level',lv); go(); };
 window.setLevel = i => { lv=i; reviewShown=12; store.set('level',lv); go(); };
-window.setMonth = m => { mon=m; day=Math.min(day, MD[m-1] + (m===2 && new Date(now.getFullYear(),1,29).getMonth()===1 ? 1:0)); reviewShown=12; renderAll(); };
-window.setDay = d => { day=d; reviewShown=12; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
-btnToday.onclick = () => { mon=now.getMonth()+1; day=now.getDate(); reviewShown=12; renderAll(); };
+window.setMonth = m => { mon=m; monthAll=true; day=Math.min(day, MD[m-1]); reviewShown=12; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
+window.setDay = d => { day=d; monthAll=false; reviewShown=12; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
+btnToday.onclick = () => { mon=now.getMonth()+1; day=now.getDate(); monthAll=false; reviewShown=12; renderAll(); };
 btnShowDone.onclick = () => { showDone=!showDone; renderCards(); };
 btnMore.onclick = () => { reviewShown += 24; renderReview(); };
 
