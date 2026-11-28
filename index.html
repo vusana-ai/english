@@ -54,7 +54,7 @@
 </div>
 
 <!-- 목소리 선택 창 -->
-<div id="voiceModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+<div id="voiceModal" class="hidden fixed inset-0 z-[70] bg-slate-900/40 flex items-center justify-center p-4">
   <div class="w-full max-w-sm bg-white rounded-3xl shadow-2xl p-5 border-4 border-emerald-100">
     <div class="flex items-center justify-between mb-1">
       <h2 class="text-lg font-black text-emerald-600">🔊 목소리 선택</h2>
@@ -145,7 +145,10 @@
  <div class="min-h-full flex flex-col items-center p-3 gap-3">
   <div class="w-full max-w-lg bg-white rounded-3xl shadow-md p-3 flex items-center justify-between border-2 border-indigo-100">
     <div class="flex items-center gap-2"><span class="text-2xl wob">📖</span><h1 class="font-black text-base text-indigo-600">영한사전</h1></div>
-    <button id="dClose" class="px-3 py-1.5 rounded-2xl bg-slate-100 text-slate-500 text-xs font-black bounce">✖ 닫기</button>
+    <div class="flex items-center gap-1.5">
+      <button id="dVoice" class="px-3 py-1.5 rounded-2xl bg-emerald-100 text-emerald-700 text-xs font-black bounce whitespace-nowrap">🔊 목소리</button>
+  <button id="dClose" class="px-3 py-1.5 rounded-2xl bg-slate-100 text-slate-500 text-xs font-black bounce">✖ 닫기</button>
+    </div>
   </div>
   <div class="w-full max-w-lg flex gap-2">
     <input id="dSearch" type="search" lang="en" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
@@ -166,7 +169,10 @@
  <div class="min-h-full flex flex-col items-center p-3 gap-3">
   <div class="w-full max-w-lg bg-white rounded-3xl shadow-md p-3 flex items-center justify-between border-2 border-rose-100">
     <div class="flex items-center gap-2"><span class="text-2xl wob">📝</span><h1 class="font-black text-base text-rose-500">시험치기</h1></div>
-    <button id="qClose" class="px-3 py-1.5 rounded-2xl bg-slate-100 text-slate-500 text-xs font-black bounce">✖ 닫기</button>
+    <div class="flex items-center gap-1.5">
+      <button id="qVoice" class="px-3 py-1.5 rounded-2xl bg-emerald-100 text-emerald-700 text-xs font-black bounce whitespace-nowrap">🔊 목소리</button>
+      <button id="qClose" class="px-3 py-1.5 rounded-2xl bg-slate-100 text-slate-500 text-xs font-black bounce">✖ 닫기</button>
+    </div>
   </div>
 
   <!-- 범위 고르기 -->
@@ -347,6 +353,8 @@ function voiceRender() {
 function voiceOpen() { voiceRender(); voiceModal.classList.remove('hidden'); }
 function voiceCloseFn() { voiceModal.classList.add('hidden'); }
 btnVoice.onclick = voiceOpen;
+qVoice.onclick = voiceOpen;
+dVoice.onclick = voiceOpen;
 voiceClose.onclick = voiceCloseFn;
 voiceOk.onclick = () => { voiceCloseFn(); const v = VOICES.find(x => x.id === voicePick); toast(`${v.icon} ${v.name}로 읽어요`); };
 voiceModal.onclick = e => { if (e.target === voiceModal) voiceCloseFn(); };
@@ -837,7 +845,7 @@ qQuit.onclick = async () => {
   if (await askBox({ emoji:'🙋', title:'여기까지만 할까요?', msg: auth ? '지금까지 푼 문제는 저장돼요' : '지금까지 푼 결과를 보여 줄게요', ok:'그만할래요', cancel:'계속 풀기', color:'bg-sky-500' })) qFinish();
 };
 document.addEventListener('keydown', e => {
-  if (quiz.classList.contains('hidden') || qPlay.classList.contains('hidden') || !QZ || !dlg.classList.contains('hidden')) return;
+  if (quiz.classList.contains('hidden') || qPlay.classList.contains('hidden') || !QZ || !dlg.classList.contains('hidden') || !voiceModal.classList.contains('hidden')) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const c = /^Key[A-Z]$/.test(e.code) ? e.code.slice(3).toLowerCase() : (/^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : null);
   if (c) { e.preventDefault(); qType(c); }
