@@ -30,11 +30,11 @@
   .noscroll::-webkit-scrollbar{display:none} .noscroll{scrollbar-width:none}
 </style>
 </head>
-<body class="flex flex-col items-center p-3 gap-3 text-slate-800">
+<body class="flex flex-col items-center px-2.5 pt-2 pb-3 gap-2 text-slate-800">
 
-<header class="w-full max-w-lg bg-white rounded-3xl shadow-md p-3 flex items-center justify-between gap-2 border-2 border-sky-100">
+<header class="w-full max-w-lg bg-white rounded-2xl shadow-md px-3 py-1.5 flex items-center justify-between gap-2 border-2 border-sky-100">
   <div class="flex items-center gap-2">
-    <span class="text-xl sm:text-2xl wob">📅</span>
+    <span class="text-lg sm:text-2xl wob">📅</span>
     <div>
       <h1 class="font-black text-sm sm:text-base text-sky-600 leading-tight whitespace-nowrap">매일 영단어</h1>
       <p class="hidden sm:block text-[10px] font-bold text-slate-400">4살부터 대학까지, 하루하루 쌓는 영어</p>
@@ -48,10 +48,10 @@
 </header>
 
 <!-- 상단 메뉴 -->
-<div class="w-full max-w-lg grid grid-cols-3 gap-2">
-  <button id="btnDict" class="py-2.5 rounded-2xl bg-indigo-500 border-b-4 border-indigo-700 text-white text-sm font-black bounce shadow whitespace-nowrap">📖 영한사전</button>
-  <button id="btnQuiz" class="py-2.5 rounded-2xl bg-rose-500 border-b-4 border-rose-700 text-white text-sm font-black bounce shadow whitespace-nowrap">📝 시험치기</button>
-  <button id="btnVoice" class="py-2.5 rounded-2xl bg-emerald-500 border-b-4 border-emerald-700 text-white text-sm font-black bounce shadow whitespace-nowrap">🔊 목소리</button>
+<div class="w-full max-w-lg grid grid-cols-3 gap-1.5">
+  <button id="btnDict" class="py-2 rounded-xl bg-indigo-500 border-b-[3px] border-indigo-700 text-white text-sm font-black bounce shadow whitespace-nowrap">📖 영한사전</button>
+  <button id="btnQuiz" class="py-2 rounded-xl bg-rose-500 border-b-[3px] border-rose-700 text-white text-sm font-black bounce shadow whitespace-nowrap">📝 시험치기</button>
+  <button id="btnVoice" class="py-2 rounded-xl bg-emerald-500 border-b-[3px] border-emerald-700 text-white text-sm font-black bounce shadow whitespace-nowrap">🔊 목소리</button>
 </div>
 
 <!-- 목소리 선택 창 -->
@@ -87,14 +87,14 @@
 <div id="levelTabs" class="w-full max-w-lg flex gap-1.5 overflow-x-auto noscroll px-0.5 py-0.5"></div>
 
 <!-- 진행도 -->
-<div class="w-full max-w-lg bg-white/80 rounded-2xl px-4 py-2.5 flex items-center gap-3 border border-white">
-  <span class="text-xs font-black text-slate-500 whitespace-nowrap" id="progLabel">외운 단어</span>
-  <div class="flex-1 h-3 bg-slate-100 rounded-full overflow-hidden"><div id="progBar" class="h-full bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full" style="width:0%"></div></div>
-  <span class="text-xs font-black text-emerald-600 whitespace-nowrap" id="progNum">0 / 0</span>
+<div class="w-full max-w-lg bg-white/80 rounded-full px-3 py-1 flex items-center gap-2 border border-white">
+  <span class="text-[11px] font-black text-slate-500 whitespace-nowrap" id="progLabel">외운 단어</span>
+  <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden"><div id="progBar" class="h-full bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full" style="width:0%"></div></div>
+  <span class="text-[11px] font-black text-emerald-600 whitespace-nowrap" id="progNum">0 / 0</span>
 </div>
 
 <!-- 오늘의 단어 -->
-<main class="w-full max-w-lg bg-white rounded-[2rem] shadow-xl p-5 border-4 border-amber-200 flex flex-col gap-4">
+<main class="w-full max-w-lg bg-white rounded-[1.75rem] shadow-xl p-3.5 border-4 border-amber-200 flex flex-col gap-2.5">
   <div class="flex items-center justify-between">
     <div>
       <div id="dateLabel" class="font-black text-lg text-slate-800">1월 1일</div>
@@ -102,7 +102,7 @@
     </div>
     <span id="badge" class="text-[11px] font-black text-white bg-rose-400 px-3 py-1 rounded-full">오늘의 단어</span>
   </div>
-  <div id="cards" class="flex flex-col gap-3"></div>
+  <div id="cards" class="flex flex-col gap-2.5"></div>
   <button id="btnShowDone" class="hidden text-xs font-black text-slate-400 underline self-center">외운 단어도 보기</button>
 </main>
 
@@ -417,8 +417,8 @@ function tiles(word){
 function esc(s){ return s.replace(/'/g,"\\'"); }
 
 function renderStages(){
-  stageTabs.innerHTML = STAGES.map((s,i)=>`<button onclick="setStage(${i})" class="py-2 rounded-2xl text-xs font-black bounce flex flex-col items-center ${i===st?s.color+' text-white shadow-md':'bg-white text-slate-500 border border-slate-200'}"><span class="text-lg leading-none">${s.emoji}</span>${s.name}</button>`).join('');
-  levelTabs.innerHTML = STAGES[st].levels.map((l,i)=>`<button onclick="setLevel(${i})" class="px-3.5 py-1.5 rounded-full text-xs font-black whitespace-nowrap bounce ${i===lv?'bg-slate-800 text-white':'bg-white text-slate-500 border border-slate-200'}">${l}</button>`).join('');
+  stageTabs.innerHTML = STAGES.map((s,i)=>`<button onclick="setStage(${i})" class="py-1.5 rounded-xl text-xs font-black bounce flex items-center justify-center gap-0.5 whitespace-nowrap ${i===st?s.color+' text-white shadow-md':'bg-white text-slate-500 border border-slate-200'}"><span class="text-sm leading-none">${s.emoji}</span>${s.name}</button>`).join('');
+  levelTabs.innerHTML = STAGES[st].levels.map((l,i)=>`<button onclick="setLevel(${i})" class="px-3 py-1 rounded-full text-xs font-black whitespace-nowrap bounce ${i===lv?'bg-slate-800 text-white':'bg-white text-slate-500 border border-slate-200'}">${l}</button>`).join('');
 }
 function renderProgress(){
   const s=STAGES[st], p=pool(); if(!p) return;
@@ -472,14 +472,14 @@ function posLegend(ws){
 }
 function card(w,i){
   const done = memo.has(key(w)), W = esc(w[0]);
-  return `<div data-card class="pop rounded-3xl ${done?'bg-slate-50 border-slate-200 opacity-70':'bg-gradient-to-b from-amber-50 to-white border-amber-100'} border-2 p-4 flex flex-col items-center gap-3" style="animation-delay:${i*80}ms">
+  return `<div data-card class="pop rounded-3xl ${done?'bg-slate-50 border-slate-200 opacity-70':'bg-gradient-to-b from-amber-50 to-white border-amber-100'} border-2 p-3.5 flex flex-col items-center gap-2.5" style="animation-delay:${i*80}ms">
     ${picture(w,true)}
     <div class="eng text-3xl font-bold text-slate-700 tracking-wide">${w[0]}</div>
     ${meaningHTML(w)}
     <div class="flex flex-wrap justify-center gap-1">${tiles(w[0])}</div>
     <div class="grid grid-cols-2 gap-2 w-full">
-      <button onclick="say('${W}')" class="py-3 rounded-2xl bg-gradient-to-r from-sky-400 to-indigo-500 text-white font-black bounce shadow shadow-sky-200">🔊 단어 읽기</button>
-      <button onclick="toggleMemo('${W}',this)" class="py-3 rounded-2xl ${done?'bg-slate-200 text-slate-500':'bg-gradient-to-r from-emerald-400 to-teal-500 text-white shadow shadow-emerald-200'} font-black bounce">${done?'↩️ 다시 외우기':'✅ 외웠어요'}</button>
+      <button onclick="say('${W}')" class="py-2.5 rounded-2xl bg-gradient-to-r from-sky-400 to-indigo-500 text-white font-black bounce shadow shadow-sky-200">🔊 단어 읽기</button>
+      <button onclick="toggleMemo('${W}',this)" class="py-2.5 rounded-2xl ${done?'bg-slate-200 text-slate-500':'bg-gradient-to-r from-emerald-400 to-teal-500 text-white shadow shadow-emerald-200'} font-black bounce">${done?'↩️ 다시 외우기':'✅ 외웠어요'}</button>
     </div>
   </div>`;
 }
